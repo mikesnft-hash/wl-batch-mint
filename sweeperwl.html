@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SweeperMinter V3</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #080b0f; --surface: #0e1318; --border: #1e2a35;
+    --accent: #00e5ff; --accent2: #ff3d71; --text: #c8d8e8;
+    --muted: #4a6070; --success: #00e096;
+    --mono: 'Share Tech Mono', monospace; --sans: 'Syne', sans-serif;
+  }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; overflow-x: hidden; }
+  body::before {
+    content: ''; position: fixed; inset: 0;
+    background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 40px 40px; opacity: 0.3; pointer-events: none; z-index: 0;
+  }
+  .wrap { position: relative; z-index: 1; max-width: 780px; margin: 0 auto; padding: 48px 24px 80px; }
+  header { margin-bottom: 48px; }
+  .logo { font-size: 11px; font-family: var(--mono); color: var(--accent); letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 12px; }
+  h1 { font-size: 42px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; color: #fff; }
+  h1 span { color: var(--accent); }
+  .contract-badge { display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 4px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--success); box-shadow: 0 0 6px var(--success); animation: pulse 2s infinite; display: inline-block; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  .tabs { display: flex; gap: 2px; margin-bottom: 32px; border-bottom: 1px solid var(--border); }
+  .tab { padding: 10px 20px; font-family: var(--mono); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); cursor: pointer; border: none; background: none; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color 0.15s, border-color 0.15s; }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 28px; margin-bottom: 16px; }
+  .card-title { font-size: 11px; font-family: var(--mono); letter-spacing: 0.15em; text-transform: uppercase; color: var(--accent); margin-bottom: 20px; }
+  .field { margin-bottom: 16px; }
+  label { display: block; font-size: 11px; font-family: var(--mono); color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 6px; }
+  input, textarea { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 10px 14px; color: var(--text); font-family: var(--mono); font-size: 13px; outline: none; transition: border-color 0.15s; }
+  input:focus, textarea:focus { border-color: var(--accent); }
+  textarea { resize: vertical; min-height: 80px; line-height: 1.5; }
+  .hint { font-size: 11px; font-family: var(--mono); color: var(--muted); margin-top: 5px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 24px; font-family: var(--mono); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; border: none; border-radius: 4px; cursor: pointer; transition: all 0.15s; font-weight: 600; }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:hover { background: #33eeff; transform: translateY(-1px); }
+  .btn-danger { background: var(--accent2); color: #fff; }
+  .btn-danger:hover { background: #ff6b8e; transform: translateY(-1px); }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-ghost:hover { color: var(--text); border-color: var(--text); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .btn-row { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; align-items: center; }
+  .status { margin-top: 24px; padding: 16px; border-radius: 6px; font-family: var(--mono); font-size: 12px; line-height: 1.6; display: none; word-break: break-all; }
+  .status.show { display: block; }
+  .status.info { background: rgba(0,229,255,0.07); border: 1px solid rgba(0,229,255,0.2); color: var(--accent); }
+  .status.success { background: rgba(0,224,150,0.07); border: 1px solid rgba(0,224,150,0.2); color: var(--success); }
+  .status.error { background: rgba(255,61,113,0.07); border: 1px solid rgba(255,61,113,0.2); color: var(--accent2); }
+  .info-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .info-row:last-child { border-bottom: none; }
+  .info-label { font-family: var(--mono); color: var(--muted); font-size: 11px; }
+  .info-value { font-family: var(--mono); color: var(--text); font-size: 12px; }
+  .info-value.accent { color: var(--accent); }
+  .warning { background: rgba(255,61,113,0.06); border: 1px solid rgba(255,61,113,0.2); border-radius: 6px; padding: 12px 16px; font-family: var(--mono); font-size: 11px; color: var(--accent2); margin-bottom: 20px; line-height: 1.6; }
+  .connect-wrap { text-align: center; padding: 60px 20px; }
+  .connect-wrap h2 { font-size: 24px; font-weight: 700; margin-bottom: 8px; }
+  .connect-wrap p { color: var(--muted); font-size: 14px; margin-bottom: 24px; font-family: var(--mono); }
+  #wallet-status { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: 12px; }
+  .spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: spin 0.7s linear infinite; vertical-align: middle; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  a { color: inherit; }
+  .wl-list { margin-top: 16px; }
+  .wl-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; margin-bottom: 6px; font-family: var(--mono); font-size: 12px; }
+  .wl-addr { color: var(--text); }
+  .wl-remove { background: none; border: none; color: var(--accent2); cursor: pointer; font-family: var(--mono); font-size: 11px; padding: 2px 8px; border-radius: 3px; transition: background 0.15s; }
+  .wl-remove:hover { background: rgba(255,61,113,0.1); }
+  .badge-approved { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 10px; font-family: var(--mono); background: rgba(0,224,150,0.1); color: var(--success); margin-left: 8px; }
+  .badge-owner { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 10px; font-family: var(--mono); background: rgba(0,229,255,0.1); color: var(--accent); margin-left: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">// SweeperMinter V3</div>
+    <h1>Sweep<span>Minter</span></h1>
+    <div class="contract-badge">
+      <span class="dot"></span>
+      <span>0xA50cB91C49B76a360eBb250d720058959D029E6F</span>
+    </div>
+  </header>
+
+  <div id="connect-section" class="card connect-wrap">
+    <h2>Connect Wallet</h2>
+    <p>Connect your wallet to interact with the factory contract</p>
+    <button class="btn btn-primary" onclick="connectWallet()">Connect Wallet</button>
+    <div id="wallet-status">No wallet connected</div>
+  </div>
+
+  <div id="main-section" style="display:none">
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab(event,'mint')">Batch Mint</button>
+      <button class="tab" onclick="switchTab(event,'hex')">Hex Mint</button>
+      <button class="tab" onclick="switchTab(event,'whitelist')">Whitelist</button>
+      <button class="tab" onclick="switchTab(event,'admin')">Admin</button>
+    </div>
+
+    <!-- BATCH MINT -->
+    <div class="panel active" id="tab-mint">
+      <div class="card">
+        <div class="card-title">// batchMintHexFromReceiver</div>
+        <div class="warning">Each receiver mints one token and sweeps it to your recipient atomically. Works against EOA-only transfer validators.</div>
+        <div class="field">
+          <label>Target Contract</label>
+          <input type="text" id="m-target" placeholder="0x00005EA00Ac477B1030CE78506496e8C2dE24bf5" />
+          <div class="hint">SeaDrop or any custom minter address</div>
+        </div>
+        <div class="field">
+          <label>Mint Calldata (hex)</label>
+          <textarea id="m-data" placeholder="0x161ac21f..."></textarea>
+          <div class="hint">Paste raw hex calldata from a successful mint tx</div>
+          <div class="btn-row" style="margin-top:8px">
+            <button class="btn btn-ghost" style="font-size:11px;padding:6px 14px" onclick="fixCalldata()">Auto-fix minterIfNotPayer → null</button>
+            <button class="btn btn-ghost" style="font-size:11px;padding:6px 14px" onclick="estimateMint()">Estimate Gas</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Recipient Address</label>
+          <input type="text" id="m-recipient" placeholder="0x..." />
+        </div>
+        <div class="row">
+          <div class="field">
+            <label>Count (# tokens)</label>
+            <input type="number" id="m-count" placeholder="1" min="1" value="1" />
+          </div>
+          <div class="field">
+            <label>Price per mint (ETH)</label>
+            <input type="text" id="m-price" placeholder="0.0" value="0" />
+            <div class="hint">0 for free mints</div>
+          </div>
+        </div>
+        <div class="field">
+          <label>Max Gas (gwei)</label>
+          <input type="text" id="m-gas" value="0.25" />
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="executeMint()">Execute Mint</button>
+        </div>
+      </div>
+      <div class="status" id="s-mint"></div>
+    </div>
+
+    <!-- HEX MINT -->
+    <div class="panel" id="tab-hex">
+      <div class="card">
+        <div class="card-title">// batchMintHex (factory as msg.sender)</div>
+        <div class="warning">Use when calldata has recipient hardcoded and doesn't need msg.sender to be the receiver.</div>
+        <div class="field">
+          <label>Target Contract</label>
+          <input type="text" id="h-target" placeholder="0x..." />
+        </div>
+        <div class="field">
+          <label>Mint Calldata (hex)</label>
+          <textarea id="h-data" placeholder="0x..."></textarea>
+        </div>
+        <div class="field">
+          <label>Recipient Address</label>
+          <input type="text" id="h-recipient" placeholder="0x..." />
+        </div>
+        <div class="row">
+          <div class="field">
+            <label>Count</label>
+            <input type="number" id="h-count" placeholder="1" min="1" value="1" />
+          </div>
+          <div class="field">
+            <label>Price per mint (ETH)</label>
+            <input type="text" id="h-price" placeholder="0.0" value="0" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Max Gas (gwei)</label>
+          <input type="text" id="h-gas" value="0.25" />
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="executeHexMint()">Execute Mint</button>
+        </div>
+      </div>
+      <div class="status" id="s-hex"></div>
+    </div>
+
+    <!-- WHITELIST -->
+    <div class="panel" id="tab-whitelist">
+      <div class="card">
+        <div class="card-title">// add approved wallet</div>
+        <div class="field">
+          <label>Wallet Address</label>
+          <input type="text" id="wl-add-addr" placeholder="0x..." />
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="approveWallet()">Add to Whitelist</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">// add multiple wallets</div>
+        <div class="field">
+          <label>Wallet Addresses (one per line)</label>
+          <textarea id="wl-batch" placeholder="0xabc...&#10;0xdef...&#10;0x123..."></textarea>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="approveBatch()">Add All to Whitelist</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">// check wallet</div>
+        <div class="field">
+          <label>Wallet Address</label>
+          <input type="text" id="wl-check-addr" placeholder="0x..." />
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-ghost" onclick="checkApproval()">Check Status</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">// remove wallet</div>
+        <div class="field">
+          <label>Wallet Address</label>
+          <input type="text" id="wl-remove-addr" placeholder="0x..." />
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-danger" onclick="revokeWallet()">Remove from Whitelist</button>
+        </div>
+      </div>
+
+      <div class="status" id="s-wl"></div>
+    </div>
+
+    <!-- ADMIN -->
+    <div class="panel" id="tab-admin">
+      <div class="card">
+        <div class="card-title">// contract info</div>
+        <div class="info-row">
+          <span class="info-label">Factory (V3)</span>
+          <span class="info-value accent">0xA50cB91C49B76a360eBb250d720058959D029E6F</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Owner</span>
+          <span class="info-value" id="admin-owner">—</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">ETH Balance</span>
+          <span class="info-value" id="admin-balance">—</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Connected Wallet</span>
+          <span class="info-value accent" id="admin-wallet">—</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">// withdraw ETH</div>
+        <p style="font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:16px">Withdraw any ETH in the factory to owner.</p>
+        <button class="btn btn-primary" onclick="withdraw()">Withdraw ETH</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">// transfer ownership</div>
+        <div class="field">
+          <label>New Owner Address</label>
+          <input type="text" id="new-owner" placeholder="0x..." />
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-danger" onclick="transferOwnership()">Transfer Ownership</button>
+        </div>
+      </div>
+
+      <div class="status" id="s-admin"></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.7.0/ethers.umd.min.js"></script>
+<script>
+const FACTORY = "0xA50cB91C49B76a360eBb250d720058959D029E6F";
+
+const ABI = [
+  "function batchMintHex(address target, bytes data, address recipient, uint256 count, uint256 valueEach) payable",
+  "function batchMintHexFromReceiver(address target, bytes data, address recipient, uint256 count, uint256 valueEach) payable",
+  "function setApproved(address wallet, bool status)",
+  "function setApprovedBatch(address[] wallets, bool status)",
+  "function approved(address wallet) view returns (bool)",
+  "function withdraw()",
+  "function transferOwnership(address newOwner)",
+  "function owner() view returns (address)"
+];
+
+let provider, signer, contract;
+
+function switchTab(e, name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  e.target.classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+  if (name === 'admin') loadAdminInfo();
+}
+
+async function connectWallet() {
+  if (!window.ethereum) { alert('No wallet found. Please install MetaMask or Rabby.'); return; }
+  try {
+    await window.ethereum.request({ method: 'eth_requestAccounts' });
+    provider = new ethers.BrowserProvider(window.ethereum);
+    signer = await provider.getSigner();
+    contract = new ethers.Contract(FACTORY, ABI, signer);
+    const addr = await signer.getAddress();
+    document.getElementById('wallet-status').textContent = 'Connected: ' + addr;
+    document.getElementById('connect-section').style.display = 'none';
+    document.getElementById('main-section').style.display = 'block';
+    document.getElementById('m-recipient').value = addr;
+    document.getElementById('h-recipient').value = addr;
+  } catch(e) {
+    document.getElementById('wallet-status').textContent = 'Error: ' + e.message;
+  }
+}
+
+function setStatus(id, type, msg) {
+  const el = document.getElementById(id);
+  el.className = 'status show ' + type;
+  el.innerHTML = msg;
+}
+
+function ethToWei(eth) {
+  if (!eth || parseFloat(eth) === 0) return 0n;
+  return ethers.parseEther(eth.toString());
+}
+
+async function getOverrides(maxGweiStr) {
+  const feeData = await provider.getFeeData();
+  const current = feeData.gasPrice ?? feeData.maxFeePerGas;
+  const max = ethers.parseUnits(maxGweiStr || '0.25', 'gwei');
+  if (current > max) throw new Error(`Gas too high: ${ethers.formatUnits(current, 'gwei')} gwei (max: ${maxGweiStr} gwei)`);
+  return { maxFeePerGas: max, maxPriorityFeePerGas: ethers.parseUnits('0.05', 'gwei') };
+}
+
+function fixCalldata() {
+  const el = document.getElementById('m-data');
+  let hex = el.value.trim();
+  if (!hex.startsWith('0x')) hex = '0x' + hex;
+  if (hex.slice(0, 10).toLowerCase() !== '0x161ac21f') { setStatus('s-mint', 'error', 'Not mintPublic calldata (selector must be 0x161ac21f)'); return; }
+  if (hex.length < 202) { setStatus('s-mint', 'error', 'Calldata too short'); return; }
+  el.value = hex.slice(0, 138) + '0000000000000000000000000000000000000000000000000000000000000000' + hex.slice(202);
+  setStatus('s-mint', 'success', '✓ minterIfNotPayer zeroed. Calldata ready.');
+}
+
+async function estimateMint() {
+  try {
+    const target = document.getElementById('m-target').value.trim();
+    const data = document.getElementById('m-data').value.trim();
+    const recipient = document.getElementById('m-recipient').value.trim();
+    const count = parseInt(document.getElementById('m-count').value) || 1;
+    const priceWei = ethToWei(document.getElementById('m-price').value.trim());
+    const totalWei = priceWei * BigInt(count);
+    setStatus('s-mint', 'info', '<span class="spinner"></span> Estimating...');
+    const gas = await contract.batchMintHexFromReceiver.estimateGas(target, data, recipient, count, priceWei, { value: totalWei });
+    const feeData = await provider.getFeeData();
+    const gasPrice = feeData.gasPrice ?? feeData.maxFeePerGas;
+    setStatus('s-mint', 'info', `Estimated gas: ${gas.toLocaleString()} units\nGas price: ${ethers.formatUnits(gasPrice, 'gwei')} gwei\nEst. cost: ${ethers.formatEther(gas * gasPrice)} ETH`);
+  } catch(e) { setStatus('s-mint', 'error', '✗ ' + (e.shortMessage || e.message)); }
+}
+
+async function executeMint() {
+  try {
+    const target = document.getElementById('m-target').value.trim();
+    const data = document.getElementById('m-data').value.trim();
+    const recipient = document.getElementById('m-recipient').value.trim();
+    const count = parseInt(document.getElementById('m-count').value);
+    const priceWei = ethToWei(document.getElementById('m-price').value.trim());
+    const maxGwei = document.getElementById('m-gas').value.trim() || '0.25';
+    const totalWei = priceWei * BigInt(count);
+    if (!target || !data || !recipient || !count) { setStatus('s-mint', 'error', 'Fill in all fields.'); return; }
+    setStatus('s-mint', 'info', '<span class="spinner"></span> Checking gas...');
+    const overrides = await getOverrides(maxGwei);
+    setStatus('s-mint', 'info', `<span class="spinner"></span> Minting ${count} token(s)...`);
+    const tx = await contract.batchMintHexFromReceiver(target, data, recipient, count, priceWei, { ...overrides, value: totalWei });
+    setStatus('s-mint', 'info', `<span class="spinner"></span> Tx: ${tx.hash}<br>Waiting...`);
+    const receipt = await tx.wait();
+    setStatus('s-mint', 'success', `✓ ${count} token(s) swept to ${recipient}<br>Tx: <a href="https://etherscan.io/tx/${receipt.hash}" target="_blank">${receipt.hash}</a><br>Gas used: ${receipt.gasUsed.toLocaleString()}`);
+  } catch(e) { setStatus('s-mint', 'error', '✗ ' + (e.shortMessage || e.message)); }
+}
+
+async function executeHexMint() {
+  try {
+    const target = document.getElementById('h-target').value.trim();
+    const data = document.getElementById('h-data').value.trim();
+    const recipient = document.getElementById('h-recipient').value.trim();
+    const count = parseInt(document.getElementById('h-count').value);
+    const priceWei = ethToWei(document.getElementById('h-price').value.trim());
+    const maxGwei = document.getElementById('h-gas').value.trim() || '0.25';
+    const totalWei = priceWei * BigInt(count);
+    if (!target || !data || !recipient || !count) { setStatus('s-hex', 'error', 'Fill in all fields.'); return; }
+    setStatus('s-hex', 'info', '<span class="spinner"></span> Checking gas...');
+    const overrides = await getOverrides(maxGwei);
+    setStatus('s-hex', 'info', `<span class="spinner"></span> Minting ${count} token(s)...`);
+    const tx = await contract.batchMintHex(target, data, recipient, count, priceWei, { ...overrides, value: totalWei });
+    setStatus('s-hex', 'info', `<span class="spinner"></span> Tx: ${tx.hash}<br>Waiting...`);
+    const receipt = await tx.wait();
+    setStatus('s-hex', 'success', `✓ Done!<br>Tx: <a href="https://etherscan.io/tx/${receipt.hash}" target="_blank">${receipt.hash}</a>`);
+  } catch(e) { setStatus('s-hex', 'error', '✗ ' + (e.shortMessage || e.message)); }
+}
+
+async function approveWallet() {
+  try {
+    const addr = document.getElementById('wl-add-addr').value.trim();
+    if (!addr) { setStatus('s-wl', 'error', 'Enter a wallet address.'); return; }
+    setStatus('s-wl', 'info', '<span class="spinner"></span> Adding to whitelist...');
+    const tx = await contract.setApproved(addr, true);
+    await tx.wait();
+    setStatus('s-wl', 'success', `✓ ${addr} added to whitelist.\nTx: ${tx.hash}`);
+    document.getElementById('wl-add-addr').value = '';
+  } catch(e) { setStatus('s-wl', 'error', '✗ ' + (e.shortMessage || e.message)); }
+}
+
+async function approveBatch() {
+  try {
+    const raw = document.getElementById('wl-batch').value.trim();
+    const addrs = raw.split('\n').map(l => l.trim()).filter(l => l.startsWith('0x') && l.length >= 42);
+    if (!addrs.length) { setStatus('s-wl', 'error', 'No valid addresses found.'); return; }
+    setStatus('s-wl', 'info', `<span class="spinner"></span> Adding ${addrs.length} wallets to whitelist...`);
+    const tx = await contract.setApprovedBatch(addrs, true);
+    await tx.wait();
+    setStatus('s-wl', 'success', `✓ ${addrs.length} wallets added to whitelist.\nTx: ${tx.hash}`);
+    document.getElementById('wl-batch').value = '';
+  } catch(e) { setStatus('s-wl', 'error', '✗ ' + (e.shortMessage || e.message)); }
+}
+
+async function checkApproval() {
+  try {
+    const addr = document.getElementById('wl-check-addr').value.trim();
+    if (!addr) { setStatus('s-wl', 'error', 'Enter a wallet address.'); return; }
+    setStatus('s-wl', 'info', '<span class="spinner"></span> Checking...');
+    const isApproved = await contract.approved(addr);
+    const ownerAddr = await contract.owner();
+    const isOwner = addr.toLowerCase() === ownerAddr.toLowerCase();
+    if (isOwner) {
+      setStatus('s-wl', 'success', `${addr}\nStatus: Owner (always approved)`);
+    } else if (isApproved) {
+      setStatus('s-wl', 'success', `${addr}\nStatus: ✓ Approved`);
+    } else {
+      setStatus('s-wl', 'error', `${addr}\nStatus: ✗ Not approved`);
+    }
+  } catch(e) { setStatus('s-wl', 'error', '✗ ' + (e.shortMessage || e.message)); }
+}
+
+async function revokeWallet() {
+  try {
+    const addr = document.getElementById('wl-remove-addr').value.trim();
+    if (!addr) { setStatus('s-wl', 'error', 'Enter a wallet address.'); return; }
+    if (!confirm(`Remove ${addr} from whitelist?`)) return;
+    setStatus('s-wl', 'info', '<span class="spinner"></span> Removing...');
+    const tx = await contract.setApproved(addr, false);
+    await tx.wait();
+    setStatus('s-wl', 'success', `✓ ${addr} removed from whitelist.\nTx: ${tx.hash}`);
+    document.getElementById('wl-remove-addr').value = '';
+  } catch(e) { setStatus('s-wl', 'error', '✗ ' + (e.shortMessage || e.message)); }
+}
+
+async function loadAdminInfo() {
+  try {
+    const [ownerAddr, bal, wallet] = await Promise.all([contract.owner(), provider.getBalance(FACTORY), signer.getAddress()]);
+    document.getElementById('admin-owner').textContent = ownerAddr;
+    document.getElementById('admin-balance').textContent = ethers.formatEther(bal) + ' ETH';
+    document.getElementById('admin-wallet').textContent = wallet;
+  } catch(e) {}
+}
+
+async function withdraw() {
+  try {
+    setStatus('s-admin', 'info', '<span class="spinner"></span> Withdrawing...');
+    const tx = await contract.withdraw();
+    await tx.wait();
+    setStatus('s-admin', 'success', '✓ Withdrawn. Tx: ' + tx.hash);
+    loadAdminInfo();
+  } catch(e) { setStatus('s-admin', 'error', '✗ ' + (e.shortMessage || e.message)); }
+}
+
+async function transferOwnership() {
+  try {
+    const newOwner = document.getElementById('new-owner').value.trim();
+    if (!newOwner) return;
+    if (!confirm('Transfer ownership to ' + newOwner + '? This cannot be undone.')) return;
+    setStatus('s-admin', 'info', '<span class="spinner"></span> Transferring...');
+    const tx = await contract.transferOwnership(newOwner);
+    await tx.wait();
+    setStatus('s-admin', 'success', '✓ Ownership transferred.');
+  } catch(e) { setStatus('s-admin', 'error', '✗ ' + (e.shortMessage || e.message)); }
+}
+</script>
+</body>
+</html>
